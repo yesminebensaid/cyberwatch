@@ -1,0 +1,9 @@
+# Acceptation de risque documentee (revue le 02/12/2026)
+# spring-webmvc 6.2.12 : le correctif n'existe que dans Spring Framework 7 (Spring Boot 4).
+# Migration vers Spring Boot 4 prevue. En attente, failles jugees non exploitables dans CyberWatch :
+
+# CVE-2026-47884 : RCE via XsltView -> CyberWatch n'utilise pas XsltView (vues Thymeleaf uniquement)
+CVE-2026-47884
+
+# CVE-2026-47890 : corruption de flux Server-Sent Events -> CyberWatch n'utilise pas de SSE
+CVE-2026-47890

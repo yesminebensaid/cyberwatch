@@ -17,10 +17,12 @@
     <name>cyberwatch</name>
     <description>CyberWatch - tableau de bord de suivi des incidents de sécurité (mini-projet DevSecOps)</description>
 
-    <properties>
+       <properties>
         <java.version>17</java.version>
+        <!-- Correctifs de securite (failles CRITICAL detectees par Trivy) -->
+            <tomcat.version>10.1.62</tomcat.version>
+        <thymeleaf.version>3.1.5.RELEASE</thymeleaf.version>
     </properties>
-
     <dependencies>
         <!-- Application web (pages + API REST) -->
         <dependency>

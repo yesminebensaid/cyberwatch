@@ -60,3 +60,20 @@ jobs:
           curl -f http://localhost:8090 || echo "App not responding"
           docker stop cyberwatch-test
           docker rm cyberwatch-test
+          
+      # Trivy report (format JSON) + upload
+      - name: Generate Trivy report (JSON)
+        uses: aquasecurity/trivy-action@v0.20.0
+        with:
+          image-ref: cyberwatch:latest
+          format: 'json'
+          output: 'trivy-report.json'
+          exit-code: '0'
+          severity: 'CRITICAL,HIGH,MEDIUM,LOW'
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report
+          path: trivy-report.json

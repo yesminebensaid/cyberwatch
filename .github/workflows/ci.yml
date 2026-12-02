@@ -90,3 +90,29 @@ jobs:
         with:
           name: trivy-report
           path: trivy-report.json
+
+      # ===== AJOUT : condition sur la sévérité CRITICAL =====
+      - name: Trivy - check CRITICAL vulnerabilities only
+        id: trivy_critical
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.20.0
+        with:
+          image-ref: cyberwatch:latest
+          format: 'table'
+          exit-code: '1'
+          severity: 'CRITICAL'
+
+      - name: Security gate - block push if CRITICAL
+        if: steps.trivy_critical.outcome == 'failure'
+        run: |
+          echo "::error::Vulnerabilites CRITICAL detectees : l'image ne sera PAS poussee sur Docker Hub"
+          exit 1
+
+      - name: Security gate - OK
+        if: steps.trivy_critical.outcome == 'success'
+        run: echo "Aucune vulnerabilite CRITICAL : l'image peut etre poussee sur Docker Hub"
+      # ===== FIN DE L'AJOUT =====
+
+      # Push Docker image sur Docker Hub
+      - name: Push Docker image
+        run: docker push $DOCKER_IMAGE_NAME

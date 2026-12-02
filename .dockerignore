@@ -1,0 +1,3 @@
+# On n'envoie à Docker que le .jar : ni le code source, ni .git, ni d'éventuels fichiers sensibles
+*
+!target/cyberwatch.jar

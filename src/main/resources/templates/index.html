@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CyberWatch · Tableau de bord des incidents</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span>Cyber<b>Watch</b></span>
+    </div>
+    <span class="subtitle">Centre de suivi des incidents de sécurité</span>
+</header>
+
+<main class="container">
+
+    <div class="flash" th:if="${message}" th:text="${message}">Message</div>
+
+    <!-- Indicateurs -->
+    <section class="kpis">
+        <div class="kpi">
+            <span class="kpi-label">Incidents</span>
+            <span class="kpi-value" th:text="${total}">0</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">Actifs</span>
+            <span class="kpi-value" th:text="${activeCount}">0</span>
+        </div>
+        <div class="kpi kpi-alert">
+            <span class="kpi-label">Critiques actifs</span>
+            <span class="kpi-value" th:text="${criticalActive}">0</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">Score de risque</span>
+            <span class="kpi-value" th:text="${riskScore}">0</span>
+            <span class="kpi-hint">Critique 10 · Élevée 5 · Moyenne 2 · Faible 1</span>
+        </div>
+    </section>
+
+    <!-- Filtres par sévérité -->
+    <nav class="filters" aria-label="Filtrer par sévérité">
+        <a th:href="@{/}" class="chip" th:classappend="${selected == null} ? 'active'">Tous</a>
+        <a th:each="s : ${severities}"
+           th:href="@{/(severity=${s})}"
+           class="chip"
+           th:classappend="${'sev-' + s.css + (selected == s ? ' active' : '')}">
+            <span class="dot"></span>
+            <span th:text="${s.label}">Critique</span>
+            <b th:text="${stats.get(s)}">0</b>
+        </a>
+    </nav>
+
+    <div class="grid">
+
+        <!-- Liste des incidents -->
+        <section class="card">
+            <h2>Incidents</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Sévérité</th>
+                        <th>Incident</th>
+                        <th>Système</th>
+                        <th>Déclaré le</th>
+                        <th>Statut</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="i : ${incidents}" th:classappend="${i.status.name() == 'RESOLVED'} ? 'resolved'">
+                        <td><span class="badge" th:classappend="${'sev-' + i.severity.css}" th:text="${i.severity.label}">Élevée</span></td>
+                        <td>
+                            <div class="title" th:text="${i.title}">Titre</div>
+                            <div class="muted" th:text="${i.description}">Description</div>
+                        </td>
+                        <td><code th:text="${i.asset}">srv-01</code></td>
+                        <td class="nowrap" th:text="${#temporals.format(i.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                        <td>
+                            <form th:action="@{/incidents/{id}/status(id=${i.id})}" method="post">
+                                <select name="status" class="status-select" onchange="this.form.submit()" aria-label="Statut">
+                                    <option th:each="st : ${statuses}"
+                                            th:value="${st}"
+                                            th:text="${st.label}"
+                                            th:selected="${st == i.status}">Ouvert</option>
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            <form th:action="@{/incidents/{id}/delete(id=${i.id})}" method="post">
+                                <button type="submit" class="btn-icon" title="Supprimer" aria-label="Supprimer">✕</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="empty" th:if="${#lists.isEmpty(incidents)}">Aucun incident pour ce filtre.</p>
+        </section>
+
+        <!-- Formulaire de déclaration -->
+        <aside class="card">
+            <h2>Déclarer un incident</h2>
+            <form th:action="@{/incidents}" th:object="${newIncident}" method="post" class="form" novalidate>
+                <label>Titre
+                    <input type="text" th:field="*{title}" maxlength="120" placeholder="Ex. Connexion suspecte">
+                </label>
+                <span class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span>
+
+                <label>Système concerné
+                    <input type="text" th:field="*{asset}" maxlength="60" placeholder="Ex. srv-web-01">
+                </label>
+                <span class="error" th:if="${#fields.hasErrors('asset')}" th:errors="*{asset}"></span>
+
+                <label>Sévérité
+                    <select th:field="*{severity}">
+                        <option value="">-- Choisir --</option>
+                        <option th:each="s : ${severities}" th:value="${s}" th:text="${s.label}">Critique</option>
+                    </select>
+                </label>
+                <span class="error" th:if="${#fields.hasErrors('severity')}" th:errors="*{severity}"></span>
+
+                <label>Description
+                    <textarea th:field="*{description}" rows="4" maxlength="1000" placeholder="Que s'est-il passé ?"></textarea>
+                </label>
+                <span class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+
+                <button type="submit" class="btn">Déclarer l'incident</button>
+            </form>
+            <p class="api-hint">API REST : <code>GET /api/incidents</code> · <code>GET /api/stats</code></p>
+        </aside>
+    </div>
+</main>
+
+<footer>CyberWatch · Mini-projet DevSecOps</footer>
+</body>
+</html>

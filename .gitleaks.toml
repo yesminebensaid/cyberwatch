@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Faux secret utilise pour le test du TP"
+regexes = ['''ghp_1234567890abcdef1234567890abcdef1234''']

@@ -61,6 +61,17 @@ jobs:
           docker stop cyberwatch-test
           docker rm cyberwatch-test
 
+      # Run SonarQube Cloud scan
+      - name: SonarQube Cloud Scan
+        uses: SonarSource/sonarqube-scan-action@v5.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN2 }}
+        with:
+          projectBaseDir: .
+          args: >
+            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+
       #Tivy scan
       - name: Build Docker image for Trivy
         run: docker build -t cyberwatch:latest .

@@ -91,7 +91,7 @@ jobs:
           name: trivy-report
           path: trivy-report.json
 
-      # ===== AJOUT : condition sur la sévérité CRITICAL =====
+      # ===== AJOUT : condition sur la severite CRITICAL =====
       - name: Trivy - check CRITICAL vulnerabilities only
         id: trivy_critical
         continue-on-error: true
@@ -110,7 +110,7 @@ jobs:
 
       - name: Security gate - OK
         if: steps.trivy_critical.outcome == 'success'
-        run: echo "Aucune vulnerabilite CRITICAL : l'image peut etre poussee sur Docker Hub"
+        run: echo "Aucune vulnerabilite CRITICAL - l'image peut etre poussee sur Docker Hub"
       # ===== FIN DE L'AJOUT =====
 
       # Push Docker image sur Docker Hub

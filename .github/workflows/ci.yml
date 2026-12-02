@@ -18,18 +18,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - name: Compile Java
-        run: mvn compile
-
-      - name: Build Java project with Maven
-        run: mvn clean package
-
       # Gitleaks scan (before compilation)
       - name: Run Gitleaks scan
         uses: zricethezav/gitleaks-action@v2
@@ -43,6 +31,18 @@ jobs:
         with:
           name: gitleaks-report
           path: results.sarif
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Compile Java
+        run: mvn compile
+
+      - name: Build Java project with Maven
+        run: mvn clean package
 
       - name: Login to Docker Hub
         uses: docker/login-action@v2
@@ -60,7 +60,20 @@ jobs:
           curl -f http://localhost:8090 || echo "App not responding"
           docker stop cyberwatch-test
           docker rm cyberwatch-test
-          
+
+      #Tivy scan
+      - name: Build Docker image for Trivy
+        run: docker build -t cyberwatch:latest .
+
+      - name: Scan Docker image with Trivy
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.20.0
+        with:
+          image-ref: cyberwatch:latest
+          format: 'table'
+          exit-code: '1'
+          severity: 'CRITICAL,HIGH'
+
       # Trivy report (format JSON) + upload
       - name: Generate Trivy report (JSON)
         uses: aquasecurity/trivy-action@v0.20.0

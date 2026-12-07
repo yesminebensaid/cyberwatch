@@ -54,13 +54,33 @@ jobs:
       - name: Build Docker image
         run: docker build -t $DOCKER_IMAGE_NAME .
 
+      # Lance le conteneur et attend que l'application reponde (echec si elle ne demarre pas)
       - name: Test Docker image locally
         run: |
           docker run -d --name cyberwatch-test -p 8090:8090 $DOCKER_IMAGE_NAME
-          sleep 10
-          curl -f http://localhost:8090 || echo "App not responding"
-          docker stop cyberwatch-test
-          docker rm cyberwatch-test
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8090/actuator/health | grep -q UP; then
+              echo "Application demarree"; break
+            fi
+            sleep 2
+          done
+          curl -f http://localhost:8090/actuator/health
+          curl -fs http://localhost:8090/actuator/prometheus | grep cyberwatch_risk_score
+
+      # ===== DAST : OWASP ZAP baseline scan sur l'application en cours d'execution =====
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: 'http://localhost:8090'
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-a'
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: 'zap-report'
+
+      - name: Stop test container
+        if: always()
+        run: docker rm -f cyberwatch-test || true
 
       # Run SonarQube Cloud scan
       - name: SonarQube Cloud Scan
@@ -72,10 +92,14 @@ jobs:
           args: >
             -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
             -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+            -Dsonar.sources=src/main
+            -Dsonar.tests=src/test
+            -Dsonar.java.binaries=target/classes
+            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 
       #Tivy scan
-      - name: Build Docker image for Trivy
-        run: docker build -t cyberwatch:latest .
+      - name: Tag Docker image for Trivy
+        run: docker tag $DOCKER_IMAGE_NAME cyberwatch:latest
 
       - name: Scan Docker image with Trivy
         continue-on-error: true

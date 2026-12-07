@@ -1,0 +1,3 @@
+# Regles ZAP : ID<TAB>action (IGNORE, WARN, FAIL)<TAB>justification
+# Les alertes non listees restent en WARN (le pipeline ne bloque pas, le rapport est conserve).
+10049	IGNORE	(Non Storable Content : informatif)

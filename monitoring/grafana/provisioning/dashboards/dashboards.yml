@@ -1,0 +1,10 @@
+# Chargement automatique des dashboards JSON du dossier /var/lib/grafana/dashboards
+apiVersion: 1
+
+providers:
+  - name: cyberwatch
+    folder: CyberWatch
+    type: file
+    disableDeletion: true
+    options:
+      path: /var/lib/grafana/dashboards

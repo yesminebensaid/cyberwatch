@@ -1,4 +1,4 @@
-package com.cyberwatch;
+package com.cyberwatch.web;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
